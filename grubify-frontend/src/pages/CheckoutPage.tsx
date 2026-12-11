@@ -28,6 +28,7 @@ import {
 import { useNavigate } from 'react-router-dom';
 import { Cart, PlaceOrderRequest } from '../types';
 import { cartService, orderService } from '../services/api';
+import { useCart } from '../context/CartContext';
 
 const steps = ['Delivery Info', 'Payment', 'Review & Place Order'];
 
@@ -39,6 +40,7 @@ const CheckoutPage: React.FC = () => {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [paymentError, setPaymentError] = useState<boolean>(false);
+  const { syncFromCart } = useCart();
 
   // Form data
   const [deliveryInfo, setDeliveryInfo] = useState({
@@ -102,6 +104,7 @@ const CheckoutPage: React.FC = () => {
 
       const order = await orderService.place(orderRequest);
       await cartService.clear('user123');
+      syncFromCart(null);
       navigate(`/order-tracking/${order.id}`);
     } catch (err: any) {
       console.error('Error placing order:', err);
