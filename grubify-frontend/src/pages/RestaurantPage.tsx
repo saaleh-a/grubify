@@ -18,6 +18,7 @@ import {
   DialogTitle,
   DialogContent,
   DialogActions,
+  Snackbar,
 } from '@mui/material';
 import {
   Add as AddIcon,
@@ -29,6 +30,7 @@ import {
 import { useParams, useNavigate } from 'react-router-dom';
 import { Restaurant, FoodItem } from '../types';
 import { restaurantService, foodItemService, cartService } from '../services/api';
+import { useCart, CURRENT_USER_ID } from '../context/CartContext';
 
 const RestaurantPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -41,6 +43,10 @@ const RestaurantPage: React.FC = () => {
   const [quantity, setQuantity] = useState(1);
   const [specialInstructions, setSpecialInstructions] = useState('');
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const [addError, setAddError] = useState<string | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+  const { syncFromCart } = useCart();
 
   useEffect(() => {
     if (id) {
@@ -70,22 +76,29 @@ const RestaurantPage: React.FC = () => {
     setSelectedItem(item);
     setQuantity(1);
     setSpecialInstructions('');
+    setAddError(null);
     setDialogOpen(true);
   };
 
   const confirmAddToCart = async () => {
-    if (!selectedItem) return;
+    if (!selectedItem || adding) return;
 
     try {
-      await cartService.addItem('user123', {
+      setAdding(true);
+      setAddError(null);
+      const updatedCart = await cartService.addItem(CURRENT_USER_ID, {
         foodItemId: selectedItem.id,
         quantity,
         specialInstructions,
       });
+      syncFromCart(updatedCart);
       setDialogOpen(false);
-      // You might want to show a success message here
+      setToast(`Added ${quantity} x ${selectedItem.name} to your cart`);
     } catch (err) {
       console.error('Error adding item to cart:', err);
+      setAddError('Could not add this item to your cart. Please try again.');
+    } finally {
+      setAdding(false);
     }
   };
 
@@ -277,16 +290,43 @@ const RestaurantPage: React.FC = () => {
                 onChange={(e) => setSpecialInstructions(e.target.value)}
                 placeholder="e.g., no onions, extra spicy, etc."
               />
+              {addError && (
+                <Alert severity="error" sx={{ mt: 2 }}>
+                  {addError}
+                </Alert>
+              )}
             </Box>
           )}
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setDialogOpen(false)}>Cancel</Button>
-          <Button onClick={confirmAddToCart} variant="contained">
-            Add to Cart - ${selectedItem ? (selectedItem.price * quantity).toFixed(2) : '0.00'}
+          <Button onClick={confirmAddToCart} variant="contained" disabled={adding}>
+            {adding
+              ? 'Adding...'
+              : `Add to Cart - $${selectedItem ? (selectedItem.price * quantity).toFixed(2) : '0.00'}`}
           </Button>
         </DialogActions>
       </Dialog>
+
+      <Snackbar
+        open={toast !== null}
+        autoHideDuration={3000}
+        onClose={() => setToast(null)}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+      >
+        <Alert
+          onClose={() => setToast(null)}
+          severity="success"
+          variant="filled"
+          action={
+            <Button color="inherit" size="small" onClick={() => navigate('/cart')}>
+              View cart
+            </Button>
+          }
+        >
+          {toast}
+        </Alert>
+      </Snackbar>
     </Container>
   );
 };

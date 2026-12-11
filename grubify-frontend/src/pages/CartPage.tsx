@@ -21,9 +21,11 @@ import {
 import { useNavigate } from 'react-router-dom';
 import { Cart, CartItem } from '../types';
 import { cartService } from '../services/api';
+import { useCart, CURRENT_USER_ID } from '../context/CartContext';
 
 const CartPage: React.FC = () => {
   const navigate = useNavigate();
+  const { syncFromCart } = useCart();
   const [cart, setCart] = useState<Cart | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -35,8 +37,9 @@ const CartPage: React.FC = () => {
   const fetchCart = async () => {
     try {
       setLoading(true);
-      const cartData = await cartService.get('user123');
+      const cartData = await cartService.get(CURRENT_USER_ID);
       setCart(cartData);
+      syncFromCart(cartData);
       setError(null);
     } catch (err) {
       setError('Failed to load cart. Please try again later.');
@@ -50,11 +53,12 @@ const CartPage: React.FC = () => {
     if (!cart) return;
 
     try {
-      const updatedCart = await cartService.updateItem('user123', itemId, {
+      const updatedCart = await cartService.updateItem(CURRENT_USER_ID, itemId, {
         quantity: newQuantity,
         specialInstructions: cart.items.find(item => item.id === itemId)?.specialInstructions || '',
       });
       setCart(updatedCart);
+      syncFromCart(updatedCart);
     } catch (err) {
       console.error('Error updating cart item:', err);
     }
@@ -64,8 +68,9 @@ const CartPage: React.FC = () => {
     if (!cart) return;
 
     try {
-      const updatedCart = await cartService.removeItem('user123', itemId);
+      const updatedCart = await cartService.removeItem(CURRENT_USER_ID, itemId);
       setCart(updatedCart);
+      syncFromCart(updatedCart);
     } catch (err) {
       console.error('Error removing cart item:', err);
     }
@@ -73,8 +78,9 @@ const CartPage: React.FC = () => {
 
   const clearCart = async () => {
     try {
-      await cartService.clear('user123');
+      await cartService.clear(CURRENT_USER_ID);
       setCart({ ...cart!, items: [] });
+      syncFromCart(null);
     } catch (err) {
       console.error('Error clearing cart:', err);
     }

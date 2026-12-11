@@ -11,6 +11,7 @@ import RestaurantPage from './pages/RestaurantPage';
 import CartPage from './pages/CartPage';
 import CheckoutPage from './pages/CheckoutPage';
 import OrderTrackingPage from './pages/OrderTrackingPage';
+import { CartProvider } from './context/CartContext';
 import './App.css';
 
 const theme = createTheme({
@@ -54,6 +55,7 @@ function App() {
   return (
     <ThemeProvider theme={theme}>
       <CssBaseline />
+      <CartProvider>
       <Router>
         <div className="App">
           <Navbar />
@@ -68,6 +70,7 @@ function App() {
           </Container>
         </div>
       </Router>
+      </CartProvider>
     </ThemeProvider>
   );
 }
